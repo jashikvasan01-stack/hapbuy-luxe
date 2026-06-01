@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HapBuy Luxe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { font-family: system-ui, -apple-system, sans-serif; }
+        body { background: #0f172a; }
+        .glass { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .product-img { height: 12rem; object-fit: cover; width: 100%; }
+        .gradient-text { background: linear-gradient(135deg, #f59e0b 0%, #ec4899 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .active-touch:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="text-white min-h-screen">
+
+    <header class="sticky top-0 z-40 glass">
+        <div class="max-w-7xl mx-auto flex items-center justify-between px-4 py-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-amber-400 to-pink-500 rounded-xl flex items-center justify-center font-black text-slate-900 text-xl">H</div>
+                <span class="text-2xl font-black gradient-text">HapBuy</span>
+            </div>
+            <button onclick="toggleCart()" class="relative">
+                <i class="fa-solid fa-bag-shopping text-xl"></i>
+                <span id="cart-count" class="absolute -top-2 -right-2 bg-gradient-to-r from-amber-500 to-pink-500 text-slate-900 text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">0</span>
+            </button>
+        </div>
+
+        <div class="px-4 pb-4 max-w-4xl mx-auto">
+            <div class="flex rounded-2xl overflow-hidden glass">
+                <input type="text" id="search-input" placeholder="Search products..." class="w-full px-5 py-3 bg-transparent text-white placeholder-gray-400 focus:outline-none text-sm">
+                <button onclick="executeSearch()" class="bg-gradient-to-r from-amber-500 to-pink-500 px-7 text-slate-900 font-bold">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-black/30 text-xs overflow-x-auto whitespace-nowrap border-t border-white/10">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex space-x-6">
+                <button onclick="filterCategory('all')" class="text-amber-400 font-bold">All</button>
+                <button onclick="filterCategory('Electronics')" class="hover:text-white">Electronics</button>
+                <button onclick="filterCategory('Fashion')" class="hover:text-white">Fashion</button>
+                <button onclick="filterCategory('Audio')" class="hover:text-white">Audio</button>
+                <button onclick="filterCategory('Books')" class="hover:text-white">Books</button>
+                <button onclick="filterCategory('Home')" class="hover:text-white">Home</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="cart-drawer" class="fixed inset-y-0 right-0 w-80 max-w-full bg-slate-900 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col border-l border-white/10">
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+            <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-bag-shopping text-amber-400"></i>Your Cart</h3>
+            <button onclick="toggleCart()" class="text-white hover:text-amber-400 text-xl"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="cart-items" class="p-4 flex-1 overflow-y-auto space-y-3 text-xs text-gray-400">Your cart is empty.</div>
+        <div class="p-4 border-t border-white/10">
+            <div id="cart-total-container" class="hidden justify-between font-black text-white text-base mb-4">
+                <span>Total:</span>
+                <span id="cart-total-price" class="gradient-text">$0.00</span>
+            </div>
+            <button onclick="secureCheckout()" class="w-full bg-gradient-to-r from-amber-500 to-pink-500 text-slate-900 font-bold py-3.5 rounded-xl">
+                <i class="fa-solid fa-lock mr-2"></i>Checkout
+            </button>
+        </div>
+    </div>
+    <div id="cart-overlay" onclick="toggleCart()" class="fixed inset-0 bg-black/60 opacity-0 pointer-events-none transition-opacity z-40"></div>
+
+    <section class="py-16 px-4 text-center">
+        <span class="glass px-4 py-2 rounded-full text-xs uppercase font-bold text-amber-400">Premium Marketplace</span>
+        <h1 class="text-4xl md:text-5xl font-black mt-6 mb-4">
+            <span class="gradient-text">Luxury Shopping</span><br>Powered by AI
+        </h1>
+        <p class="text-gray-300 mb-6">50+ premium products with AI assistance</p>
+    </section>
+
+    <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-1">
+        <div class="flex items-center justify-between mb-6">
+            <h2 id="catalogue-title" class="text-xl font-black flex items-center gap-2">
+                <i class="fa-solid fa-gem text-amber-400"></i> Products
+            </h2>
+            <span id="product-count-badge" class="text-xs glass px-3 py-2 rounded-full">50 Items</span>
+        </div>
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        </div>
+    </main>
+
+    <button onclick="toggleJaxChat()" class="fixed bottom-6 right-6 z-50 bg-gradient-to-r from-indigo-600 to-pink-600 text-white rounded-2xl p-4 shadow-2xl border-2 border-white/20">
+        <i class="fa-solid fa-robot text-xl"></i>
+    </button>
+
+    <div id="jax-chat-window" class="fixed bottom-24 right-6 z-50 w-80 max-w-sm h-96 glass rounded-3xl shadow-2xl border border-white/20 flex flex-col overflow-hidden transform scale-0 opacity-0 origin-bottom-right transition-all duration-300">
+        <div class="bg-gradient-to-r from-slate-900 to-indigo-950 p-4 border-b border-white/10">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-pink-500 rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-robot text-white text-xs"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm">Jax AI</h3>
+                        <p class="text-xs text-green-400">Online</p>
+                    </div>
+                </div>
+                <button onclick="toggleJaxChat()" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div id="jax-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-black/20 text-sm">
+            <div class="glass p-3 rounded-2xl text-gray-200">
+                Hey! I'm <b class="text-amber-400">Jax</b> 👋 Ask me to find products or use code <b>LUXE20</b> for 20% off!
+            </div>
+        </div>
+        <div class="p-3 border-t border-white/10 bg-black/30">
+            <div class="flex gap-2">
+                <input type="text" id="jax-input" placeholder="Ask me..." class="flex-1 px-3 py-2 rounded-xl bg-white/10 text-white placeholder-gray-400 focus:outline-none text-sm">
+                <button onclick="sendJaxMessage()" class="bg-gradient-to-r from-amber-500 to-pink-500 text-slate-900 px-4 py-2 rounded-xl font-bold">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const products = [
+        {id: 1, name: "MacBook Pro 16\" M3", price: 3499, category: "Electronics", img: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&q=80"},
+        {id: 2, name: "Sony 65\" OLED TV", price: 2299, category: "Electronics", img: "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=400&q=80"},
+        {id: 3, name: "iPad Pro 12.9\"", price: 1099, category: "Electronics", img: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=400&q=80"},
+        {id: 4, name: "DJI Mavic 3 Drone", price: 2199, category: "Electronics", img: "https://images.unsplash.com/photo-1473968512647-3e447244af8f?w=400&q=80"},
+        {id: 5, name: "Canon EOS R5", price: 3899, category: "Electronics", img: "https://images.unsplash.com/photo-1510127034890-ba27508e9f1c?w=400&q=80"},
+        {id: 6, name: "PS5 Console", price: 699, category: "Electronics", img: "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=400&q=80"},
+        {id: 7, name: "Samsung Monitor 49\"", price: 1299, category: "Electronics", img: "https://images.unsplash.com/photo-1527443224154-c4a3942d3d3a?w=400&q=80"},
+        {id: 8, name: "Razer Gaming Laptop", price: 2799, category: "Electronics", img: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=400&q=80"},
+        {id: 9, name: "Nintendo Switch OLED", price: 349, category: "Electronics", img: "https://images.unsplash.com/photo-1578303512597-81e6cc155b3e?w=400&q=80"},
+        {id: 10, name: "GoPro Hero 12", price: 399, category: "Electronics", img: "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=400&q=80"},
+        {id: 11, name: "Sony WH-1000XM5", price: 399, category: "Audio", img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&q=80"},
+        {id: 12, name: "AirPods Pro 2", price: 249, category: "Audio", img: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=400&q=80"},
+        {id: 13, name: "Bose QuietComfort", price: 429, category: "Audio", img: "https://images.unsplash.com/photo-1484704849700-f032a568e8be?w=400&q=80"},
+        {id: 14, name: "JBL Boombox 3", price: 499, category: "Audio", img: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=400&q=80"},
+        {id: 15, name: "Sennheiser HD 800 S", price: 1699, category: "Audio", img: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=400&q=80"},
+        {id: 16, name: "Marshall Speaker", price: 379, category: "Audio", img: "https://images.unsplash.com/photo-1545127398-14699f92334b?w=400&q=80"},
+        {id: 17, name: "Beats Studio Pro", price: 349, category: "Audio", img: "https://images.unsplash.com/photo-1487215078519-e21cc028cb29?w=400&q=80"},
+        {id: 18, name: "Bose SoundLink", price: 149, category: "Audio", img: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=400&q=80"},
+        {id: 19, name: "Shure SM7B Mic", price: 399, category: "Audio", img: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=400&q=80"},
+        {id: 20, name: "Audio-Technica AT2020", price: 99, category: "Audio", img: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=400&q=80"},
+        {id: 21, name: "Nike Air Jordan 1", price: 170, category: "Fashion", img: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80"},
+        {id: 22, name: "Louis Vuitton Bag", price: 2030, category: "Fashion", img: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=400&q=80"},
+        {id: 23, name: "Gucci Belt", price: 450, category: "Fashion", img: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&q=80"},
+        {id: 24, name: "Ray-Ban Aviator", price: 163, category: "Fashion", img: "https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=400&q=80"},
+        {id: 25, name: "Adidas Yeezy", price: 230, category: "Fashion", img: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80"},
+        {id: 26, name: "Levi's 501 Jeans", price: 98, category: "Fashion", img: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&q=80"},
+        {id: 27, name: "Canada Goose Parka", price: 1295, category: "Fashion", img: "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=400&q=80"},
+        {id: 28, name: "Rolex Watch", price: 8100, category: "Fashion", img: "https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=400&q=80"},
+        {id: 29, name: "Hermès Scarf", price: 435, category: "Fashion", img: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=400&q=80"},
+        {id: 30, name: "Prada Wallet", price: 550, category: "Fashion", img: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80"},
+        {id: 31, name: "Apple Watch Ultra 2", price: 799, category: "Wearables", img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=80"},
+        {id: 32, name: "Samsung Galaxy Watch", price: 329, category: "Wearables", img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=80"},
+        {id: 33, name: "Garmin Fenix 7", price: 799, category: "Wearables", img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=80"},
+        {id: 34, name: "Fitbit Charge 6", price: 159, category: "Wearables", img: "https://images.unsplash.com/photo-1575311373937-4d8b3f1a6a5e?w=400&q=80"},
+        {id: 35, name: "Oura Ring", price: 299, category: "Wearables", img: "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=400&q=80"},
+        {id: 36, name: "Atomic Habits Book", price: 18, category: "Books", img: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&q=80"},
+        {id: 37, name: "Psychology of Money", price: 16, category: "Books", img: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&q=80"},
+        {id: 38, name: "Deep Work", price: 17, category: "Books", img: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&q=80"},
+        {id: 39, name: "Dune Novel", price: 15, category: "Books", img: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&q=80"},
+        {id: 40, name: "The Alchemist", price: 14, category: "Books", img: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&q=80"},
+        {id: 41, name: "Dyson V15 Vacuum", price: 749, category: "Home", img: "https://images.unsplash.com/photo-1558317374-067fb5fc7e3a?w=400&q=80"},
+        {id: 42, name: "Ninja Air Fryer", price: 149, category: "Home", img: "https://images.unsplash.com/photo-1585237672845-5d1a9094e8ea?w=400&q=80"},
+        {id: 43, name: "KitchenAid Mixer", price: 449, category: "Home", img: "https://images.unsplash.com/photo-1585237672845-5d1a9094e8ea?w=400&q=80"},
+        {id: 44, name: "Vitamix Blender", price: 649, category: "Home", img: "https://images.unsplash.com/photo-1585237672845-5d1a9094e8ea?w=400&q=80"},
+        {id: 45, name: "Roomba Robot", price: 799, category: "Home", img: "https://images.unsplash.com/photo-1558317374-067fb5fc7e3a?w=400&q=80"},
+        {id: 46, name: "La Mer Cream", price: 380, category: "Beauty", img: "https://images.unsplash.com/photo-1596462508511-1fe9d4f001b2?w=400&q=80"},
+        {id: 47, name: "Dyson Airwrap", price: 599, category: "Beauty", img: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=400&q=80"},
+        {id: 48, name: "SK-II Essence", price: 235, category: "Beauty", img: "https://images.unsplash.com/photo-1596462508511-1fe9d4f001b2?w=400&q=80"},
+        {id: 49, name: "Olaplex Hair", price: 30, category: "Beauty", img: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=400&q=80"},
+        {id: 50, name: "Theragun Pro", price: 599, category: "Sports", img: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&q=80"}
+    ];
+
+    let cart = [];
+    let currentFilter = 'all';
+    let searchQuery = '';
+
+    // FIXED: Wait for DOM to load
+    window.onload = function() {
+        // Setup search listener
+        document.getElementById('search-input').addEventListener('input', function(e) {
+            searchQuery = e.target.value;
+            renderProducts();
+        });
+        
+        // Setup Jax input
+        document.getElementById('jax-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendJaxMessage();
+        });
+        
+        renderProducts();
+    };
+
+    function renderProducts() {
+        const grid = document.getElementById('product-grid');
+        let filtered = products.filter(p => {
+            const matchCategory = currentFilter === 'all' || p.category === currentFilter;
+            const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
+            return matchCategory && matchSearch;
+        });
+
+        document.getElementById('product-count-badge').innerText = `${filtered.length} Items`;
+        
+        if (filtered.length === 0) {
+            grid.innerHTML = '<div class="col-span-full text-center py-16 glass rounded-2xl"><i class="fa-solid fa-magnifying-glass text-4xl text-gray-500 mb-4"></i><p class="text-gray-400">No products found</p></div>';
+            return;
+        }
+
+        grid.innerHTML = filtered.map(p => `
+            <div class="glass rounded-2xl overflow-hidden hover:scale-105 transition-all duration-300 hover:shadow-2xl hover:shadow-amber-500/20">
+                <img src="${p.img}" alt="${p.name}" class="product-img">
+                <div class="p-4">
+                    <span class="text-xs font-bold text-amber-400 uppercase">${p.category}</span>
+                    <h3 class="font-bold text-sm text-white mt-1 mb-2 h-10 leading-tight">${p.name}</h3>
+                    <div class="flex justify-between items-center">
+                        <span class="text-lg font-black gradient-text">$${p.price}</span>
+                        <button onclick="addToCart(${p.id})" class="bg-gradient-to-r from-amber-500 to-pink-500 text-slate-900 px-3 py-2 rounded-xl text-xs font-bold active-touch">
+                            <i class="fa-solid fa-plus mr-1"></i>Add
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function filterCategory(cat) {
+        currentFilter = cat;
+        document.getElementById('catalogue-title').innerHTML = `<i class="fa-solid fa-gem text-amber-400"></i> ${cat === 'all' ? 'Products' : cat}`;
+        renderProducts();
+    }
+
+    function executeSearch() {
+        searchQuery = document.getElementById('search-input').value;
+        renderProducts();
+    }
+
+    function addToCart(id) {
+        const product = products.find(p => p.id === id);
+        const existing = cart.find(item => item.id === id);
+        if (existing) {
+            existing.qty++;
+        } else {
+            cart.push({...product, qty: 1});
+        }
+        updateCartUI();
+        showToast(`${product.name} added!`);
+    }
+
+    function updateCartUI() {
+        const count = cart.reduce((sum, item) => sum + item.qty, 0);
+        document.getElementById('cart-count').innerText = count;
+        
+        const cartItemsDiv = document.getElementById('cart-items');
+        if (cart.length === 0) {
+            cartItemsDiv.innerHTML = '<div class="text-center py-12"><i class="fa-solid fa-bag-shopping text-4xl text-gray-600 mb-3"></i><p class="text-gray-500">Cart is empty</p></div>';
+            document.getElementById('cart-total-container').classList.add('hidden');
+            return;
+        }
+
+        let total = 0;
+        cartItemsDiv.innerHTML = cart.map(item => {
+            total += item.price * item.qty;
+            return `
+                <div class="flex gap-3 pb-3 border-b border-white/10">
+                    <img src="${item.img}" class="w-14 h-14 object-cover rounded-lg">
+                    <div class="flex-1">
+                        <p class="font-bold text-xs text-white">${item.name}</p>
+                        <p class="text-xs text-gray-400 mt-1">Qty: ${item.qty} × $${item.price}</p>
+                        <p class="font-black text-sm gradient-text mt-1">$${(item.price * item.qty).toFixed(2)}</p>
+                    </div>
+                    <button onclick="removeFromCart(${item.id})" class="text-red-400"><i class="fa-solid fa-trash text-xs"></i></button>
+                </div>
+            `;
+        }).join('');
+        
+        document.getElementById('cart-total-price').innerText = `$${total.toFixed(2)}`;
+        document.getElementById('cart-total-container').classList.remove('hidden');
+        document.getElementById('cart-total-container').classList.add('flex');
+    }
+
+    function removeFromCart(id) {
+        cart = cart.filter(item => item.id !== id);
+        updateCartUI();
+    }
+
+    function toggleCart() {
+        const drawer = document.getElementById('cart-drawer');
+        const overlay = document.getElementById('cart-overlay');
+        const isOpen = !drawer.classList.contains('translate-x-full');
+        
+        if (isOpen) {
+            drawer.classList.add('translate-x-full');
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+        } else {
+            drawer.classList.remove('translate-x-full');
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+    }
+
+    function secureCheckout() {
+        if (cart.length === 0) {
+            showToast('Cart is empty!');
+            return;
+        }
+        const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+        showToast(`Order placed! Total: $${total.toFixed(2)} 🎉`);
+        cart = [];
+        updateCartUI();
+        toggleCart();
+    }
+
+    function toggleJaxChat() {
+        const chat = document.getElementById('jax-chat-window');
+        const btn = document.getElementById('jax-btn-icon');
+        const isOpen = chat.classList.contains('scale-100');
+        
+        if (isOpen) {
+            chat.classList.remove('scale-100', 'opacity-100');
+            chat.classList.add('scale-0', 'opacity-0');
+            btn.classList.remove('fa-xmark');
+            btn.classList.add('fa-robot');
+        } else {
+            chat.classList.remove('scale-0', 'opacity-0');
+            chat.classList.add('scale-100', 'opacity-100');
+            btn.classList.remove('fa-robot');
+            btn.classList.add('fa-xmark');
+        }
+    }
+
+    function openJaxChat() {
+        if (!document.getElementById('jax-chat-window').classList.contains('scale-100')) {
+            toggleJaxChat();
+        }
+    }
+
+    function sendJaxMessage() {
+        const input = document.getElementById('jax-input');
+        const msg = input.value.trim();
+        if (!msg) return;
+
+        addJaxMessage(msg, 'user');
+        input.value = '';
+
+        setTimeout(() => {
+            const response = getJaxResponse(msg.toLowerCase());
+            addJaxMessage(response, 'ai');
+        }, 500);
+    }
+
+    function addJaxMessage(text, sender) {
+        const messagesDiv = document.getElementById('jax-chat-messages');
+        const isUser = sender === 'user';
+        
+        const msgHTML = `
+            <div class="flex gap-2 ${isUser ? 'flex-row-reverse' : ''}">
+                <div class="w-7 h-7 ${isUser ? 'bg-gradient-to-br from-amber-500 to-pink-500' : 'bg-gradient-to-br from-indigo-500 to-pink-500'} rounded-lg flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid ${isUser ? 'fa-user' : 'fa-robot'} text-xs"></i>
+                </div>
+                <div class="glass p-3 rounded-2xl ${isUser ? 'rounded-tr-none' : 'rounded-tl-none'} max-w-[80%] text-gray-200 text-sm">
+                    ${text}
+                </div>
+            </div>
+        `;
+        messagesDiv.insertAdjacentHTML('beforeend', msgHTML);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function getJaxResponse(msg) {
+        if (msg.includes('find') || msg.includes('search') || msg.includes('show')) {
+            const found = products.filter(p => msg.includes(p.name.toLowerCase().split(' ')[0]) || msg.includes(p.category.toLowerCase()));
+            if (found.length > 0) {
+                return `Found ${found.length} items! <b class="text-amber-400">${found.slice(0,3).map(p => p.name).join(', ')}</b>. Scroll up to see them!`;
+            }
+            return `I have 50 products! Try searching "laptop", "shoes", "headphones" or use category filters.`;
+        }
+
+        if (msg.includes('discount') || msg.includes('coupon') || msg.includes('code')) {
+            return `🎉 Use code <b class="text-amber-400">LUXE20</b> for 20% off!<br><br>Also: <b class="text-amber-400">NEWCUSTOMER</b> for 15% off first order.`;
+        }
+
+        if (msg.includes('cart') || msg.includes('checkout')) {
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            if (cart.length === 0) return `Your cart is empty! Browse products and click "Add" to start shopping.`;
+            return `You have ${cart.length} items totaling <b class="text-amber-400">$${total.toFixed(2)}</b>. Click bag icon to checkout!`;
+        }
+
+        if (msg.includes('compare')) {
+            return `Tell me 2 products to compare! Example: "Compare Sony WH-1000XM5 vs Bose QuietComfort"`;
+        }
+
+        if (msg.includes('price') || msg.includes('cost')) {
+            return `Prices range from $12 to $8,100. All prices shown on cards! Looking for something specific?`;
+        }
+
+        if (msg.includes('hi') || msg.includes('hello')) {
+            return `Hey! 👋 I'm Jax. I can help find products, apply discounts, compare items. What are you looking for?`;
+        }
+
+        return `I can help with:<br>• Finding products<br>• Coupons: <b class="text-amber-400">LUXE20</b><br>• Cart help<br>• Comparisons<br><br>What do you need?`;
+    }
+
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'fixed top-24 left-1/2 -translate-x-1/2 glass px-6 py-3 rounded-2xl shadow-2xl z-50 text-white font-semibold text-sm';
+        toast.innerHTML = `<i class="fa-solid fa-circle-check text-green-400 mr-2"></i>${message}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+</script>
+
+</body>
+</html>
